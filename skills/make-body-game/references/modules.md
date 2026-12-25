@@ -1,6 +1,6 @@
 # Modules
 
-A game imports what it uses and nothing else; `body_games.py` follows the imports. Sizes are before compression.
+A game imports what it uses and nothing else; `brinca.py` follows the imports. Sizes are before compression.
 
 | Module                                  | Gives                                                                                           | Brings along                                        | Size        |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------- |

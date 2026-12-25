@@ -5,7 +5,7 @@ description: Teaches a body game a movement it does not know yet (jump, clap, sq
 
 # Add a body move
 
-The plugin root is two folders above this file (`$BG`). Reply in the language of the request.
+The plugin root is two folders above this file (`$BRINCA`). Reply in the language of the request.
 
 ## Before writing one
 
@@ -29,7 +29,7 @@ Copy the shape of `kit/kick.js`: `reader(on)` gives `see(raw, body, asp, t)`, `s
 Teach the made-up person the move in `tools/actor.js` (`acts` in `pose`), add an entry to `TESTS` in `tools/measure.js` with **the move and its look-alikes** (mark those `ignore: true`), and run:
 
 ```
-python3 $BG/tools/measure.py my-move --count 20
+python3 $BRINCA/tools/measure.py my-move --count 20
 ```
 
 It films three setups (person, distance, camera height, pictures per second) through the real tracker.

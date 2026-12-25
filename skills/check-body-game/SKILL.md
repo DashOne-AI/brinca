@@ -5,12 +5,12 @@ description: Tests a body game before people play it - opens it in the Chrome an
 
 # Check a body game
 
-The plugin root is two folders above this file (`$BG`). Reply in the language of the request.
+The plugin root is two folders above this file (`$BRINCA`). Reply in the language of the request.
 
 ```
 pip install playwright && playwright install chromium webkit     # once
-python3 $BG/body_games.py check my-game        # imports, leftovers, outside addresses, weight. No browser
-python3 $BG/tools/check_game.py my-game        # the real thing, with a made-up player
+python3 $BRINCA/brinca.py check my-game        # imports, leftovers, outside addresses, weight. No browser
+python3 $BRINCA/tools/check_game.py my-game        # the real thing, with a made-up player
 ```
 
 Then **look at the pictures** in `my-game-check/`: text cut off, a character hidden by a button, an empty scene. The tool cannot see those.

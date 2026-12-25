@@ -1,11 +1,11 @@
 """Run: python3 -m unittest discover -s tests -v
-Needs the internet only for test_camera_game, which is skipped with BODY_GAMES_OFFLINE=1."""
+Needs the internet only for test_camera_game, which is skipped with BRINCA_OFFLINE=1."""
 import contextlib, io, json, os, re, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import body_games as bg  # noqa: E402
+import brinca as bg  # noqa: E402
 
 
 def run(*a):
@@ -80,13 +80,13 @@ class Kit(unittest.TestCase):
             self.assertTrue(m, f)
             self.assertEqual(m[1], f.parent.name)
             self.assertLessEqual(len(m[2]), 1024)
-            for tool in re.findall(r"\$BG/([\w./-]+\.(?:py|js))", t):
+            for tool in re.findall(r"\$BRINCA/([\w./-]+\.(?:py|js))", t):
                 self.assertTrue((ROOT / tool).exists(), f"{f.parent.name} mentions {tool}")
             for ref in re.findall(r"`(references/[\w.-]+)`", t):
                 self.assertTrue((f.parent / ref).exists(), ref)
         json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
 
-    @unittest.skipIf(os.environ.get("BODY_GAMES_OFFLINE"), "offline")
+    @unittest.skipIf(os.environ.get("BRINCA_OFFLINE"), "offline")
     def test_camera_game(self):
         for host, model in (("artifact", "pose_detector.js"), ("web", "pose_landmarker_lite.task")):
             game = Path(self.tmp.name) / host

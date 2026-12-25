@@ -5,7 +5,7 @@ description: Makes a browser game played with the whole body in front of a camer
 
 # Make a body game
 
-Everything lives in this plugin: `body_games.py` (generator), `kit/` (modules), `templates/` (four working games) and `tools/` (tests). The plugin root is two folders above this file; below it is `$BG`.
+Everything lives in this plugin: `brinca.py` (generator), `kit/` (modules), `templates/` (four working games) and `tools/` (tests). The plugin root is two folders above this file; below it is `$BRINCA`.
 
 Reply in the language of the request. Write code and comments in English.
 
@@ -25,7 +25,7 @@ Ask at most one question, and only when the answer changes the type or the numbe
 ## 2. Generate
 
 ```
-python3 $BG/body_games.py new my-game --type lean --players 3 --name "My game"
+python3 $BRINCA/brinca.py new my-game --type lean --players 3 --name "My game"
 ```
 
 | Option                                | When                                                                                                            |
@@ -41,7 +41,7 @@ The first run downloads three.js and MediaPipe from their official homes and che
 
 Edit `my-game/main.js` only. It already plays, so change one thing at a time and keep it playing. Files in `kit/` are shared: if one needs a change that only this game wants, wrap it in `main.js` instead.
 
-- **Bring in a part**: `python3 $BG/body_games.py add my-game dinos snow`, then import it. `types` lists them all.
+- **Bring in a part**: `python3 $BRINCA/brinca.py add my-game dinos snow`, then import it. `types` lists them all.
 - **Words**: every text sits in `text`, in English and Spanish.
 - **Look**: five colours and two fonts at the top of `kit/ui.css`. Choose them for this game; do not ship the default palette.
 - **Own characters**: `shapes.js` joins small coloured shapes into one mesh. Draw original characters, never a known one.
@@ -51,8 +51,8 @@ Read `references/modules.md` for what each module gives and `references/feel.md`
 ## 4. Check and slim down
 
 ```
-python3 $BG/body_games.py trim my-game     # removes modules nobody imports any more
-python3 $BG/tools/check_game.py my-game    # see the skill check-body-game
+python3 $BRINCA/brinca.py trim my-game     # removes modules nobody imports any more
+python3 $BRINCA/tools/check_game.py my-game    # see the skill check-body-game
 ```
 
 Look at the pictures it leaves. "All good" means nothing broke, not that it looks good.

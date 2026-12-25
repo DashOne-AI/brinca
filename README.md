@@ -1,6 +1,6 @@
-# Body games
+# Brinca
 
-Browser games you play with your whole body: lean to fly, point to choose, box, kick. The camera stays on the player's device. Every game also works by touch.
+_Brinca_ is Spanish for "jump". It makes browser games you play with your whole body: lean to fly, point to choose, box, kick. The camera stays on the player's device. Every game also works by touch.
 
 A game gets only the parts it uses:
 
@@ -18,8 +18,8 @@ Nine tenths of a camera game is Google's body tracker, which loads only when som
 With Claude Code:
 
 ```
-/plugin marketplace add DashOne-AI/body-games
-/plugin install body-games@body-games
+/plugin marketplace add DashOne-AI/brinca
+/plugin install brinca@brinca
 ```
 
 Then ask: _make a game where two kids lean to steer a submarine_.
@@ -27,9 +27,9 @@ Then ask: _make a game where two kids lean to steer a submarine_.
 Without Claude, all you need is Python 3.9 or later:
 
 ```
-python3 body_games.py types
-python3 body_games.py new my-game --type lean --players 3
-python3 body_games.py serve my-game
+python3 brinca.py types
+python3 brinca.py new my-game --type lean --players 3
+python3 brinca.py serve my-game
 ```
 
 ## Skills
@@ -55,7 +55,7 @@ python3 body_games.py serve my-game
 ## What is inside
 
 ```
-body_games.py   the generator: new, add, trim, check, serve. Standard library only
+brinca.py       the generator: new, add, trim, check, serve. Standard library only
 kit/            independent modules, plain JavaScript, no build step
 templates/      four small games that already play
 tools/          a made-up player, measuring, browser checks, listening to the music

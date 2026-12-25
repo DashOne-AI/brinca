@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Body games: make browser games you play with your whole body, with only the parts each one needs.
+"""Brinca: make browser games you play with your whole body, with only the parts each one needs.
 
-  body_games.py types                                 what kinds of game there are, and what each one weighs
-  body_games.py new my-game --type lean --players 3   a working game in ./my-game
-  body_games.py add my-game dinos                     bring another module into a game
-  body_games.py trim my-game                          remove what the game no longer uses
-  body_games.py check my-game                         broken imports, leftovers, outside addresses, weight
-  body_games.py serve my-game                         try it at http://localhost:8000
+  brinca.py types                                 what kinds of game there are, and what each one weighs
+  brinca.py new my-game --type lean --players 3   a working game in ./my-game
+  brinca.py add my-game dinos                     bring another module into a game
+  brinca.py trim my-game                          remove what the game no longer uses
+  brinca.py check my-game                         broken imports, leftovers, outside addresses, weight
+  brinca.py serve my-game                         try it at http://localhost:8000
 
 Python 3.9 or later, nothing to install. Libraries come from their official homes the first time, are checked against a
-known fingerprint and are kept in ~/.cache/body-games.
+known fingerprint and are kept in ~/.cache/brinca.
 """
 import argparse, base64, functools, hashlib, http.server, io, json, os, re, shutil, sys, tarfile, urllib.request, zipfile, zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KIT, TEMPLATES = HERE / "kit", HERE / "templates"
-CACHE = Path(os.environ.get("BODY_GAMES_CACHE", Path.home() / ".cache" / "body-games"))
+CACHE = Path(os.environ.get("BRINCA_CACHE", Path.home() / ".cache" / "brinca"))
 
 THREE = "https://registry.npmjs.org/three/-/three-0.180.0.tgz"
 VISION = "https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.21.tgz"
@@ -173,13 +173,13 @@ def new(a):
     used = pull(game, ["index.html"])
     notice(game, used)
     raw, zipped = weight(used)
-    print(f"{game}: {len(used)} files, {mb(raw)} ({mb(zipped)} compressed). Try it: body_games.py serve {game}")
+    print(f"{game}: {len(used)} files, {mb(raw)} ({mb(zipped)} compressed). Try it: brinca.py serve {game}")
 
 
 def notice(game, used):
     """Credits for the libraries that are really in the game."""
     names = {f.name for f in used}
-    t = ["Made with body-games (MIT), https://github.com/DashOne-AI/body-games"]
+    t = ["Made with Brinca (MIT), https://github.com/DashOne-AI/brinca"]
     if "three.module.min.js" in names:
         t.append("three.js 0.180.0, MIT, https://threejs.org")
     if "vision_bundle.js" in names:

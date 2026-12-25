@@ -1,6 +1,6 @@
 # Third-party work
 
-None of it is stored in this repository. `body_games.py` downloads each file from its official home, checks its SHA-256 and copies it into the game that needs it, together with a `NOTICE.txt`.
+None of it is stored in this repository. `brinca.py` downloads each file from its official home, checks its SHA-256 and copies it into the game that needs it, together with a `NOTICE.txt`.
 
 | What                                                                    | Version   | License    | From                                      |
 | ----------------------------------------------------------------------- | --------- | ---------- | ----------------------------------------- |
