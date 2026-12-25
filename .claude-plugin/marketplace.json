@@ -1,0 +1,19 @@
+{
+  "name": "body-games",
+  "owner": {
+    "name": "DashOne"
+  },
+  "metadata": {
+    "description": "Make browser games you play with your whole body in front of a camera: lean, point, punch or kick. A generator that copies only the parts each game needs, tracking that runs on the player's device, music made of code, and tools that test a game with a made-up player.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "body-games",
+      "source": "./",
+      "description": "Make browser games you play with your whole body in front of a camera: lean, point, punch or kick. A generator that copies only the parts each game needs, tracking that runs on the player's device, music made of code, and tools that test a game with a made-up player.",
+      "version": "0.1.0",
+      "license": "MIT"
+    }
+  ]
+}

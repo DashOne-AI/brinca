@@ -1,0 +1,11 @@
+{
+  "name": "body-games",
+  "version": "0.1.0",
+  "description": "Make browser games you play with your whole body in front of a camera: lean, point, punch or kick. A generator that copies only the parts each game needs, tracking that runs on the player's device, music made of code, and tools that test a game with a made-up player.",
+  "author": {
+    "name": "DashOne"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/DashOne-AI/body-games",
+  "repository": "https://github.com/DashOne-AI/body-games"
+}
