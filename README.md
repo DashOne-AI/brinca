@@ -44,7 +44,7 @@ Sizes are compressed downloads. Nearly all of it is Google's body tracker, which
 1. `python3 motion_arcade.py new studio --type studio`, open it, and write the names of the moves: `jab, cross, kick`.
 2. It says "Show me your jab. Now!" and listens four times for each move. Then the next person does the same. Three people or more is a good start.
 3. It shows how many it recognized without having seen that person, and what it confused.
-4. Save `trained.js` and put it in your game. Recordings hold only positions of joints, and can be saved and combined.
+4. Save `trained.js` and put it in your game. Recordings hold only positions of joints, and can be saved and combined. To share what you taught, share the recordings: `trained.js` is code, so use one only from somebody you trust.
 
 A game can also use `kit/coach.js` to ask its own player the same questions, and learn the way they move.
 
@@ -90,6 +90,10 @@ skills/            how Claude uses all of it
 ## Contributing
 
 New moves, landscapes, materials and kinds of game are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for how to report a problem in private.
 
 ## License
 

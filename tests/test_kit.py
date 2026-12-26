@@ -94,6 +94,14 @@ class Kit(unittest.TestCase):
             self.assertIn(t["music"], bg.SONGS)
         self.assertEqual(run("new", str(self.game), "--type", "studio", "--no-camera")[0], 1)
 
+    def test_stays_inside_its_folder(self):
+        run("new", str(self.game), "--type", "point", "--no-camera")
+        self.assertEqual(run("add", str(self.game), "../tools/actor")[0], 1)
+        with (self.game / "main.js").open("a") as f:
+            f.write("\nimport '../kit/combo.js';\n")
+        self.assertEqual(run("trim", str(self.game))[0], 1)
+        self.assertFalse((Path(self.tmp.name) / "kit").exists())
+
     def test_everything_is_in_english(self):
         for f in ROOT.rglob("*"):
             if f.suffix in (".js", ".py", ".md", ".json", ".html") and ".git" not in f.parts and f.name != "test_kit.py":

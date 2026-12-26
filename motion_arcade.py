@@ -61,7 +61,7 @@ def fetch(name):
     pack = CACHE / hashlib.sha256(url.encode()).hexdigest()[:16]
     if not pack.exists():
         try:
-            with urllib.request.urlopen(url, timeout=120) as r:
+            with urllib.request.urlopen(url, timeout=120) as r:  # nosec B310: only the three https addresses above
                 part = pack.with_suffix(".part")
                 part.write_bytes(r.read())
                 part.replace(pack)
@@ -112,6 +112,8 @@ def pull(game, start):
         f = todo.pop()
         if f in used:
             continue
+        if game not in f.parents:
+            raise Problem(f"a file asks for something outside the game: {f.name}")
         if not f.exists():
             f.parent.mkdir(parents=True, exist_ok=True)
             if f.parent.name == "kit" and (KIT / f.name).exists():
@@ -196,7 +198,7 @@ def add(a):
     game = Path(a.folder)
     for m in a.modules:
         n = m if m.endswith(".js") else m + ".js"
-        if not (KIT / n).exists() or CHOICES["weights.js"].match(n):
+        if not re.fullmatch(r"[\w-]+\.js", n) or not (KIT / n).exists() or CHOICES["weights.js"].match(n):
             raise Problem(f"no module called {m}. There are: {', '.join(EXTRAS)} songs-{{{','.join(SONGS)}}} and graphics-{{{','.join(LOOKS)}}}")
         for chosen in ("songs.js", "graphics.js"):
             if CHOICES[chosen].match(n):
