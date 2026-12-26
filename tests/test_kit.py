@@ -102,6 +102,13 @@ class Kit(unittest.TestCase):
         self.assertEqual(run("trim", str(self.game))[0], 1)
         self.assertFalse((Path(self.tmp.name) / "kit").exists())
 
+    def test_works_through_a_link(self):
+        real, link = Path(self.tmp.name) / "real", Path(self.tmp.name) / "link"
+        real.mkdir()
+        link.symlink_to(real, target_is_directory=True)
+        self.assertEqual(run("new", str(link / "g"), "--type", "point", "--no-camera")[0], 0)
+        self.assertEqual(run("trim", str(link / "g"))[0], 0)
+
     def test_everything_is_in_english(self):
         for f in ROOT.rglob("*"):
             if f.suffix in (".js", ".py", ".md", ".json", ".html") and ".git" not in f.parts and f.name != "test_kit.py":

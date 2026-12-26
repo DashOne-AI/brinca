@@ -107,7 +107,8 @@ def links(path):
 
 def pull(game, start):
     """Follows the imports from the start files and brings in whatever is missing. Returns every file the game uses."""
-    game, todo, used = game.resolve(), [game / s for s in start], set()
+    game = game.resolve()   # the start files too: on a Mac, temporary folders are links
+    todo, used = [game / s for s in start], set()
     while todo:
         f = todo.pop()
         if f in used:
