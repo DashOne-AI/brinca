@@ -1,71 +1,95 @@
-# Brinca
+# Motion Arcade
 
-_Brinca_ is Spanish for "jump". It makes browser games you play with your whole body: lean to fly, point to choose, box, kick. The camera stays on the player's device. Every game also works by touch.
+A toolkit for browser games you play with your whole body in front of a camera. It is not tied to any sport: the same engine reads a jump, a jab, a dance step or a swimming stroke, and learns new moves from people who show them.
 
-A game gets only the parts it uses:
+![A figure on a board in three landscapes, and a stage game](docs/looks.jpg)
 
-|                                   | Files | Size    | Compressed |
-| --------------------------------- | ----- | ------- | ---------- |
-| Point and choose, touch only      | 6     | 28 KB   | 11 KB      |
-| 3D runner, touch only             | 13    | 0.8 MB  | 0.2 MB     |
-| Point and choose, with camera     | 17    | 17.7 MB | 8.3 MB     |
-| 3D runner, 3 players, with camera | 24    | 18.4 MB | 8.5 MB     |
-
-Nine tenths of a camera game is Google's body tracker, which loads only when someone chooses to play with the camera.
+- **Any movement.** Eleven simple moves work out of the box. Teach the rest by example: the studio asks people to show each move, learns it, and tells you how well it can tell them apart.
+- **Real light and texture, with no picture files.** Snow, cloth, wood, sun, shadows and an articulated figure that copies the player are all made of code.
+- **Light.** Each game gets only the modules it imports. Slow computers give up details one at a time.
+- **Private.** Pictures are read on the player's own device and are never saved or sent. Every game except the studio also works by touch.
 
 ## Start
 
-With Claude Code:
+With [Claude Code](https://code.claude.com):
 
 ```
-/plugin marketplace add DashOne-AI/brinca
-/plugin install brinca@brinca
+/plugin marketplace add DashOne-AI/motion-arcade
+/plugin install motion-arcade@motion-arcade
 ```
 
-Then ask: _make a game where two kids lean to steer a submarine_.
+Then ask: _make a game where two kids lean to steer through a desert_, or _teach my game to recognize a tennis serve_.
 
 Without Claude, all you need is Python 3.9 or later:
 
 ```
-python3 brinca.py types
-python3 brinca.py new my-game --type lean --players 3
-python3 brinca.py serve my-game
+python3 motion_arcade.py types
+python3 motion_arcade.py new my-game --type steer --players 3 --land desert --time gold
+python3 motion_arcade.py serve my-game
 ```
-
-## Skills
-
-| Skill                | What it does                                                                   |
-| -------------------- | ------------------------------------------------------------------------------ |
-| `make-body-game`     | From an idea to a working game: chooses the kind, generates, adapts, delivers  |
-| `add-body-move`      | Teaches a new movement and measures how often it is understood                 |
-| `compose-game-music` | Writes original music and sounds as numbers, with parts that follow the action |
-| `check-body-game`    | Tries the game in the Chrome and Safari engines with a made-up player          |
 
 ## Kinds of game
 
-| Type    | The player                                          | Players | Understood*                      |
-| ------- | --------------------------------------------------- | ------- | -------------------------------- |
-| `lean`  | leans, steps, raises arms                           | 1 to 3  | 30 of 30 leans, 30 of 30 arms up |
-| `hand`  | points and waits                                    | 1       |                                  |
-| `punch` | six punches with either hand, dodges, guard, combos | 1       | 72 of 72                         |
-| `kick`  | kicks with aim and power, knees                     | 1       | 42 of 43                         |
+| Type     | The player                                                    | Players | With camera | Touch only |
+| -------- | ------------------------------------------------------------- | ------- | ----------- | ---------- |
+| `steer`  | leans or steps to steer, arms up to jump                      | 1 to 3  | 8.5 MB      | 0.22 MB    |
+| `moves`  | does the move the game calls, simple or taught                | 1       | 8.5 MB      | 0.22 MB    |
+| `point`  | points with one hand and waits                                | 1       | 8.3 MB      | 0.01 MB    |
+| `studio` | shows moves so your games can learn them (a tool, not a game) | any     | 8.3 MB      |            |
 
-\* Made-up people filmed through the real tracker with `tools/measure.py`, one move at a time and no false alarms. Real people are messier, and several moves in a row are harder than one.
+Sizes are compressed downloads. Nearly all of it is Google's body tracker, which loads only when someone chooses the camera. To add a kind of game, add a folder with a `game.json` to `templates/`.
+
+## Teach it a move
+
+1. `python3 motion_arcade.py new studio --type studio`, open it, and write the names of the moves: `jab, cross, kick`.
+2. It says "Show me your jab. Now!" and listens four times for each move. Then the next person does the same. Three people or more is a good start.
+3. It shows how many it recognized without having seen that person, and what it confused.
+4. Save `trained.js` and put it in your game. Recordings hold only positions of joints, and can be saved and combined.
+
+A game can also use `kit/coach.js` to ask its own player the same questions, and learn the way they move.
+
+## How well it understands
+
+| What                                                                     | Right      | Moves nobody made |
+| ------------------------------------------------------------------------ | ---------- | ----------------- |
+| Eleven simple moves, mixed                                               | 97 of 99   | 0                 |
+| Eight punches taught by two people, done by a third                      | 232 of 240 | 11                |
+| Five longer moves (kick, circle, wave...) taught by two, done by a third | 60 of 60   | 12                |
+
+**These are simulated people**, filmed through the real tracker with `tools/measure.py`. They move more cleanly than real ones, so read this as the best case and always try your game with people.
+
+## How it looks
+
+| Setting  | Choices                                                        |
+| -------- | -------------------------------------------------------------- |
+| `--look` | `light` for old laptops, `balanced`, `rich` for graphics cards |
+| `--time` | `morning`, `gold`, `dusk`, `night`                             |
+| `--land` | `snow`, `meadow`, `desert`                                     |
+
+What each look does is in [skills/game-graphics](skills/game-graphics/SKILL.md).
 
 ## What is inside
 
 ```
-brinca.py       the generator: new, add, trim, check, serve. Standard library only
-kit/            independent modules, plain JavaScript, no build step
-templates/      four small games that already play
-tools/          a made-up player, measuring, browser checks, listening to the music
-skills/         how Claude uses all of it
+motion_arcade.py   the generator: new, add, trim, check, serve. Standard library only
+kit/               independent modules, plain JavaScript, no build step
+templates/         games that already play, and the studio
+tools/             a made-up player, measuring, browser checks, listening to the music
+skills/            how Claude uses all of it
 ```
 
-## Privacy
+| Skill                                                    | What it does                                            |
+| -------------------------------------------------------- | ------------------------------------------------------- |
+| [make-body-game](skills/make-body-game/SKILL.md)         | From an idea to a working game                          |
+| [teach-moves](skills/teach-moves/SKILL.md)               | Rules or examples for any movement, and measuring them  |
+| [game-graphics](skills/game-graphics/SKILL.md)           | Light, shadows, materials, figures, and keeping it fast |
+| [compose-game-music](skills/compose-game-music/SKILL.md) | Original music and sounds written as numbers            |
+| [check-body-game](skills/check-body-game/SKILL.md)       | Tries a game in the Chrome and Safari engines           |
 
-Pictures are read on the player's own device, on a separate thread, and are never saved or sent. A finished game asks no other site for anything.
+## Contributing
+
+New moves, landscapes, materials and kinds of game are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT. See [THIRD_PARTY.md](THIRD_PARTY.md) for three.js and MediaPipe.
+MIT. [THIRD_PARTY.md](THIRD_PARTY.md) covers [three.js](https://threejs.org) and [MediaPipe](https://ai.google.dev/edge/mediapipe).

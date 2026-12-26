@@ -1,11 +1,11 @@
 """Run: python3 -m unittest discover -s tests -v
-Needs the internet only for test_camera_game, which is skipped with BRINCA_OFFLINE=1."""
+Needs the internet only for test_camera_game, which is skipped with MOTION_ARCADE_OFFLINE=1."""
 import contextlib, io, json, os, re, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import brinca as bg  # noqa: E402
+import motion_arcade as bg  # noqa: E402
 
 
 def run(*a):
@@ -22,7 +22,7 @@ class Kit(unittest.TestCase):
         self.game = Path(self.tmp.name) / "my-game"
 
     def test_smallest_game_needs_no_libraries(self):
-        code, out = run("new", str(self.game), "--type", "hand", "--no-camera")
+        code, out = run("new", str(self.game), "--type", "point", "--no-camera")
         self.assertEqual(code, 0, out)
         self.assertFalse((self.game / "lib").exists())
         self.assertEqual({f.name for f in (self.game / "kit").iterdir()}, {"ui.js", "ui.css", "sound.js", "songs.js"})
@@ -38,14 +38,16 @@ class Kit(unittest.TestCase):
                 for a, b in ("()", "[]", "{}"):
                     self.assertEqual(t.count(a), t.count(b), f"{kind}: unbalanced {a}{b}")
             self.assertIn("pose.js", on)
+            if "touch: false" in on:   # made for the camera only
+                continue
             self.assertNotIn("pose.js", off)
 
     def test_name_with_quotes(self):
-        t = bg.template("hand", "Ana's \"big\" game", 1, False)
+        t = bg.template("point", "Ana's \"big\" game", 1, False)
         self.assertIn("name: 'Ana\\'s \"big\" game'", t)
 
     def test_add_then_trim(self):
-        run("new", str(self.game), "--type", "hand", "--no-camera")
+        run("new", str(self.game), "--type", "point", "--no-camera")
         self.assertEqual(run("add", str(self.game), "combo")[0], 0)
         self.assertTrue((self.game / "kit" / "combo.js").exists())
         self.assertEqual(run("check", str(self.game))[0], 1)
@@ -53,14 +55,14 @@ class Kit(unittest.TestCase):
         self.assertFalse((self.game / "kit" / "combo.js").exists())
 
     def test_refuses(self):
-        self.assertEqual(run("new", str(self.game), "--type", "punch", "--players", "2")[0], 1)
+        self.assertEqual(run("new", str(self.game), "--type", "point", "--players", "2")[0], 1)
         self.game.mkdir()
         (self.game / "mine.txt").write_text("keep")
-        self.assertEqual(run("new", str(self.game), "--type", "hand")[0], 1)
+        self.assertEqual(run("new", str(self.game), "--type", "point")[0], 1)
         self.assertEqual((self.game / "mine.txt").read_text(), "keep")
 
     def test_check_finds_outside_addresses(self):
-        run("new", str(self.game), "--type", "hand", "--no-camera")
+        run("new", str(self.game), "--type", "point", "--no-camera")
         with (self.game / "main.js").open("a") as f:
             f.write("\nfetch('https://example.com/x');\n")
         code, out = run("check", str(self.game))
@@ -80,17 +82,28 @@ class Kit(unittest.TestCase):
             self.assertTrue(m, f)
             self.assertEqual(m[1], f.parent.name)
             self.assertLessEqual(len(m[2]), 1024)
-            for tool in re.findall(r"\$BRINCA/([\w./-]+\.(?:py|js))", t):
+            for tool in re.findall(r"\$ARCADE/([\w./-]+\.(?:py|js))", t):
                 self.assertTrue((ROOT / tool).exists(), f"{f.parent.name} mentions {tool}")
             for ref in re.findall(r"`(references/[\w.-]+)`", t):
                 self.assertTrue((f.parent / ref).exists(), ref)
         json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
 
-    @unittest.skipIf(os.environ.get("BRINCA_OFFLINE"), "offline")
+    def test_every_kind_has_what_it_needs(self):
+        for kind, t in bg.TYPES.items():
+            self.assertTrue({"about", "players", "music", "canvas"} <= set(t), kind)
+            self.assertIn(t["music"], bg.SONGS)
+        self.assertEqual(run("new", str(self.game), "--type", "studio", "--no-camera")[0], 1)
+
+    def test_everything_is_in_english(self):
+        for f in ROOT.rglob("*"):
+            if f.suffix in (".js", ".py", ".md", ".json", ".html") and ".git" not in f.parts and f.name != "test_kit.py":
+                self.assertIsNone(re.search("[¡¿ñÑ]", f.read_text(encoding="utf-8")), f)
+
+    @unittest.skipIf(os.environ.get("MOTION_ARCADE_OFFLINE"), "offline")
     def test_camera_game(self):
         for host, model in (("artifact", "pose_detector.js"), ("web", "pose_landmarker_lite.task")):
             game = Path(self.tmp.name) / host
-            code, out = run("new", str(game), "--type", "lean", "--players", "3", "--host", host)
+            code, out = run("new", str(game), "--type", "steer", "--players", "3", "--host", host)
             self.assertEqual(code, 0, out)
             self.assertTrue((game / "lib" / model).exists())
             self.assertEqual(run("check", str(game))[0], 0)

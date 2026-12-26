@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Brinca: make browser games you play with your whole body, with only the parts each one needs.
+"""Motion Arcade: make browser games you play with your whole body, with only the parts each one needs.
 
-  brinca.py types                                 what kinds of game there are, and what each one weighs
-  brinca.py new my-game --type lean --players 3   a working game in ./my-game
-  brinca.py add my-game dinos                     bring another module into a game
-  brinca.py trim my-game                          remove what the game no longer uses
-  brinca.py check my-game                         broken imports, leftovers, outside addresses, weight
-  brinca.py serve my-game                         try it at http://localhost:8000
+  motion_arcade.py types                                 what kinds of game there are, and what each one weighs
+  motion_arcade.py new my-game --type steer --players 3   a working game in ./my-game
+  motion_arcade.py add my-game snow                      bring another module into a game
+  motion_arcade.py trim my-game                          remove what the game no longer uses
+  motion_arcade.py check my-game                         broken imports, leftovers, outside addresses, weight
+  motion_arcade.py serve my-game                         try it at http://localhost:8000
 
 Python 3.9 or later, nothing to install. Libraries come from their official homes the first time, are checked against a
-known fingerprint and are kept in ~/.cache/brinca.
+known fingerprint and are kept in ~/.cache/motion-arcade.
 """
 import argparse, base64, functools, hashlib, http.server, io, json, os, re, shutil, sys, tarfile, urllib.request, zipfile, zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KIT, TEMPLATES = HERE / "kit", HERE / "templates"
-CACHE = Path(os.environ.get("BRINCA_CACHE", Path.home() / ".cache" / "brinca"))
+CACHE = Path(os.environ.get("MOTION_ARCADE_CACHE", Path.home() / ".cache" / "motion-arcade"))
 
 THREE = "https://registry.npmjs.org/three/-/three-0.180.0.tgz"
 VISION = "https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.21.tgz"
@@ -32,18 +32,18 @@ LIBS = {
 }
 TEXT_MODEL = {"pose_detector.js": "pose_detector.tflite", "pose_landmarks.js": "pose_landmarks_detector.tflite"}
 
-TYPES = {
-    "lean": dict(about="Lean to steer, arms up to jump. Runners, flying, sleighs, racing.", players=3, music="carols"),
-    "hand": dict(about="One steady hand points and chooses. Menus, dressing up, quizzes, painting. No 3D.", players=1, music="none"),
-    "punch": dict(about="Six punches with either hand, dodges, guard, combos.", players=1, music="rock"),
-    "kick": dict(about="Kicks with aim and power, knees, headers, both feet in view.", players=1, music="stadium"),
-}
+# every folder in templates/ with a game.json is a kind of game: to add one, add a folder
+TYPES = {f.parent.name: json.loads(f.read_text(encoding="utf-8")) for f in sorted(TEMPLATES.glob("*/game.json"))}
 SONGS = ("rock", "stadium", "carols", "none")
+LOOKS = ("light", "balanced", "rich")
+TIMES = ("morning", "gold", "dusk", "night")
+LANDS = ("snow", "meadow", "desert")
 # modules that are chosen when the game is made: in the game they always have the name on the left
-CHOICES = {"songs.js": re.compile(r"^songs-\w+\.js$"), "weights.js": re.compile(r"^weights-\w+\.js$")}
-EXTRAS = {"sparks": "bursts of light", "snow": "falling snow", "dinos": "five friendly dinosaurs", "boxer": "a boxer you can pose",
-          "footballer": "a footballer you can dress and pose", "seats": "who is who with two or more players", "combo": "moves read as sequences",
-          "pointer": "one steady hand", "punch": "punches, dodges, guard", "kick": "kicks, knees, headers", "shapes": "small 3D shapes joined into one"}
+CHOICES = {"songs.js": re.compile(r"^songs-\w+\.js$"), "weights.js": re.compile(r"^weights-\w+\.js$"), "graphics.js": re.compile(r"^graphics-\w+\.js$")}
+EXTRAS = {"moves": "any movement: rules, or taught by example", "coach": "asks people to show moves and learns them", "person": "an articulated figure that can copy the player",
+          "surface": "snow, cloth, wood, rock... made of code", "land": "endless ground: snow, meadow, desert", "bake": "shadows painted in once",
+          "finish": "glow and colour", "look": "sky, sun, shadows, haze", "sparks": "bursts of light, dust, snow", "snow": "falling snow",
+          "seats": "who is who with two or more players", "combo": "moves read as sequences", "pointer": "one steady hand", "shapes": "simple 3D shapes joined into one"}
 
 
 class Problem(Exception):
@@ -138,8 +138,8 @@ def weight(files):
 mb = lambda n: f"{n / 1e6:.1f} MB" if n >= 1e6 else f"{n / 1e3:.0f} KB"
 
 
-def template(kind, name, players, camera):
-    t = (TEMPLATES / kind / "main.js").read_text(encoding="utf-8")
+def template(kind, name, players, camera, time="morning", ground="snow", file="main.js"):
+    t = (TEMPLATES / kind / file).read_text(encoding="utf-8")
     out, inside = [], False
     for line in t.split("\n"):
         mark = line.strip()
@@ -150,7 +150,7 @@ def template(kind, name, players, camera):
         elif not inside and not line.rstrip().endswith("/*@camera*/"):
             out.append(line)
     safe = json.dumps(name, ensure_ascii=False)[1:-1].replace("'", "\\'").replace('\\"', '"')
-    return "\n".join(out).replace("{{name}}", safe).replace("{{players}}", json.dumps(list(range(1, players + 1))))
+    return "\n".join(out).replace("{{name}}", safe).replace("{{players}}", json.dumps(list(range(1, players + 1)))).replace("{{time}}", time).replace("{{land}}", ground)
 
 
 def new(a):
@@ -158,28 +158,33 @@ def new(a):
     players = a.players or 1
     if players > kind["players"]:
         raise Problem(f"'{a.type}' is for up to {kind['players']} player(s)")
+    if a.no_camera and a.type == "studio":
+        raise Problem("the studio needs a camera: it learns from what people do")
     if game.exists() and any(game.iterdir()):
         raise Problem(f"{game} already has something in it")
     (game / "kit").mkdir(parents=True, exist_ok=True)
     name = a.name or game.name.replace("-", " ").replace("_", " ").capitalize()
     html = lambda s: s.replace("&", "&amp;").replace("<", "&lt;")
-    canvas = "" if a.type == "hand" else '<canvas id="view"></canvas>'
+    canvas = "" if not kind["canvas"] else '<canvas id="view"></canvas>'
     page = (TEMPLATES / "page.html").read_text(encoding="utf-8").replace("{{name}}", html(name)).replace("{{body}}\n", canvas + "\n" if canvas else "")
     (game / "index.html").write_text(page, encoding="utf-8")
-    (game / "main.js").write_text(template(a.type, name, players, not a.no_camera), encoding="utf-8")
+    for f in (TEMPLATES / a.type).glob("*.js"):
+        (game / f.name).write_text(template(a.type, name, players, not a.no_camera, a.time, a.land, f.name), encoding="utf-8")
+    if kind["canvas"]:
+        shutil.copyfile(KIT / f"graphics-{a.look}.js", game / "kit" / "graphics.js")
     shutil.copyfile(KIT / f"songs-{a.music or kind['music']}.js", game / "kit" / "songs.js")
     if not a.no_camera:
         shutil.copyfile(KIT / f"weights-{'file' if a.host == 'web' else 'text'}.js", game / "kit" / "weights.js")
     used = pull(game, ["index.html"])
     notice(game, used)
     raw, zipped = weight(used)
-    print(f"{game}: {len(used)} files, {mb(raw)} ({mb(zipped)} compressed). Try it: brinca.py serve {game}")
+    print(f"{game}: {len(used)} files, {mb(raw)} ({mb(zipped)} compressed). Try it: motion_arcade.py serve {game}")
 
 
 def notice(game, used):
     """Credits for the libraries that are really in the game."""
     names = {f.name for f in used}
-    t = ["Made with Brinca (MIT), https://github.com/DashOne-AI/brinca"]
+    t = ["Made with Motion Arcade (MIT), https://github.com/DashOne-AI/motion-arcade"]
     if "three.module.min.js" in names:
         t.append("three.js 0.180.0, MIT, https://threejs.org")
     if "vision_bundle.js" in names:
@@ -192,10 +197,11 @@ def add(a):
     for m in a.modules:
         n = m if m.endswith(".js") else m + ".js"
         if not (KIT / n).exists() or CHOICES["weights.js"].match(n):
-            raise Problem(f"no module called {m}. There are: {', '.join(EXTRAS)} and songs-{{{','.join(SONGS)}}}")
-        if CHOICES["songs.js"].match(n):
-            shutil.copyfile(KIT / n, game / "kit" / "songs.js")
-            n = "songs.js"
+            raise Problem(f"no module called {m}. There are: {', '.join(EXTRAS)} songs-{{{','.join(SONGS)}}} and graphics-{{{','.join(LOOKS)}}}")
+        for chosen in ("songs.js", "graphics.js"):
+            if CHOICES[chosen].match(n):
+                shutil.copyfile(KIT / n, game / "kit" / chosen)
+                n = chosen
         used = pull(game, ["index.html", f"kit/{n}"])
         notice(game, used)
         print(f"kit/{n} is in. Import it from main.js: a module nobody imports is removed by trim")
@@ -247,6 +253,7 @@ def types(a):
         print(f"{k:6} {t['about']} {'1 to ' + str(n) + ' players' if n > 1 else '1 player'}; music: {t['music']}")
     print("\nextra modules:", ", ".join(f"{k} ({v})" for k, v in EXTRAS.items()))
     print("music:", ", ".join(SONGS))
+    print("look:", ", ".join(LOOKS), "  time:", ", ".join(TIMES), "  land:", ", ".join(LANDS))
 
 
 class Files(http.server.SimpleHTTPRequestHandler):
@@ -275,6 +282,9 @@ def main(argv=None):
     n.add_argument("--name", help="what the game is called")
     n.add_argument("--players", type=int, choices=(1, 2, 3), help="how many can play at once")
     n.add_argument("--music", choices=SONGS)
+    n.add_argument("--look", choices=LOOKS, default="balanced", help="how rich the picture is. Slow computers give things up by themselves")
+    n.add_argument("--time", choices=TIMES, default="morning", help="light of the day, for games with a landscape")
+    n.add_argument("--land", choices=LANDS, default="snow", help="kind of landscape, for games that have one")
     n.add_argument("--no-camera", action="store_true", help="touch and keys only: 18 MB lighter")
     n.add_argument("--host", choices=("artifact", "web"), default="artifact", help="artifact: only file types claude.ai serves. web: any ordinary host, 1.9 MB lighter")
     n.set_defaults(run=new)

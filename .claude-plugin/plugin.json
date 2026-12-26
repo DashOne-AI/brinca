@@ -1,11 +1,11 @@
 {
-  "name": "brinca",
-  "version": "0.1.0",
-  "description": "Make browser games you play with your whole body in front of a camera: lean, point, punch or kick. A generator that copies only the parts each game needs, tracking that runs on the player's device, music made of code, and tools that test a game with a made-up player.",
+  "name": "motion-arcade",
+  "version": "0.2.0",
+  "description": "Make browser games you play with your whole body in front of a camera, for any sport, dance or gesture. A generator that copies only the parts each game needs, moves learned from people who show them, light and textures made of code, and tools that test a game with a made-up player.",
   "author": {
     "name": "DashOne"
   },
   "license": "MIT",
-  "homepage": "https://github.com/DashOne-AI/brinca",
-  "repository": "https://github.com/DashOne-AI/brinca"
+  "homepage": "https://github.com/DashOne-AI/motion-arcade",
+  "repository": "https://github.com/DashOne-AI/motion-arcade"
 }

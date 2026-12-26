@@ -1,0 +1,6 @@
+{
+  "about": "Not a game: asks people to show moves, learns them and gives you the file. Use it to train your own.",
+  "players": 1,
+  "music": "none",
+  "canvas": false
+}

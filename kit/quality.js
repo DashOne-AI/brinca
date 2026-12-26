@@ -1,6 +1,7 @@
 // Keeps the picture smooth: if frames take too long it lowers the resolution a little, and takes that back if it did not help
 // (some phones hold 30 frames a second to save battery, whatever is drawn).
-export function quality(ratio, least, set) {
+// When the resolution is already at its lowest, `less` is asked to give up something else (it answers false when nothing is left).
+export function quality(ratio, least, set, less = () => false) {
   let t = [],
     was = 0,
     prev = ratio,
@@ -13,8 +14,9 @@ export function quality(ratio, least, set) {
     t = [];
     if (was && m > was * 0.93) {
       ratio = prev;
-      done = true;
       set(ratio);
+      was = 0;
+      done = !less();
       return;
     }
     if (m > 19.5 && ratio > least) {
@@ -22,6 +24,9 @@ export function quality(ratio, least, set) {
       prev = ratio;
       ratio = Math.max(least, ratio * 0.85);
       set(ratio);
-    } else was = 0;
+    } else {
+      was = 0;
+      if (m > 24) done = !less();
+    }
   };
 }
