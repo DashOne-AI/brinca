@@ -60,16 +60,17 @@ export function signals() {
           : (home.y - sh.y) * 0.8,
         agree = !hips || (home.y - sh.y) * (home.hip - c.y) > 0;
       const up = agree ? rise / T : 0,
-        k = 1 - Math.exp(-dt * 22);
+        k = 1 - Math.exp(-dt * 22),
+        slow = 1 - Math.exp(-dt * 14);
       s.vy += ((up - s.rise) / dt - s.vy) * k;
       s.rise = up;
       s.side = (c.x - home.x) / T;
       s.lean = hips ? (sh.x - hip.x) / T : 0;
       s.feet = Math.min(vis(27), vis(28)) > 0.45 && Math.max(p[27].y, p[28].y) < 1.03;
       const put = (o, x, y, z, seen) => {
-        o.vx += ((x - o.x) / dt - o.vx) * k;
-        o.vy += ((y - o.y) / dt - o.vy) * k;
-        o.vz += ((z - o.z) / dt - o.vz) * k;
+        o.vx += ((x - o.x) / dt - o.vx) * slow;
+        o.vy += ((y - o.y) / dt - o.vy) * slow;
+        o.vz += ((z - o.z) / dt - o.vz) * slow;
         // depth is seen less well, so it counts half for hands. For feet it trembles too much to count at all
         Object.assign(o, { x, y, z, seen, speed: Math.hypot(o.vx, o.vy, o.foot ? 0 : o.vz * 0.5) });
       };
@@ -195,9 +196,9 @@ export function cut(log) {
   return top < 0.8 ? null : [log[Math.max(0, a - 1)].t, log[b].t];
 }
 // ---- quick moves: strokes of one hand or foot, such as a punch, a kick or a swipe
-const SETS = 1.25, // torsos a second: faster than this is a stroke, anything slower is fidgeting
+const SETS = 1.3, // torsos a second: faster than this is a stroke, anything slower is fidgeting
   POINTS = 8,
-  MATTERS = [1, 1, 0.2, 0.7, 0.7]; // hand across, up, toward the camera, and the same for the elbow. Depth is seen badly
+  MATTERS = [1, 1, 0.1, 1, 1]; // hand across, up, toward the camera, and the same for the elbow. Depth is seen badly
 const GAP = 0.03,
   SHARE = 0.85,
   off = (a, b) => Math.sqrt(a.reduce((z, x, i) => z + (Number.isNaN(x - b[i]) ? 0 : MATTERS[i] * (x - b[i]) ** 2), 0));
@@ -205,6 +206,7 @@ const GAP = 0.03,
 function spotter(begin, end) {
   let run = null,
     rested = false,
+    was = 9,
     past = [],
     back = null;
   return {
@@ -216,7 +218,8 @@ function spotter(begin, end) {
       while (past[0].t < t - 1.2) past.shift();
       if (!run) {
         if (top < SETS * 0.75) rested = true;
-        if (rested && top > SETS) {
+        // something much faster than the last tremble is a stroke even if the hand never rested
+        if ((rested || top > was * 2.2) && top > SETS) {
           run = { t, top, limb: v.indexOf(top) };
           rested = false;
           // the way back from the last stroke is not a new one
@@ -240,6 +243,11 @@ function spotter(begin, end) {
       }
       if ((top > run.top * 0.7 || t - run.t < 0.18) && t - run.t < 0.55) return;
       const i = past.findIndex((q) => q.t >= run.t);
+      // the trunk turns and carries the other hand along: the one that went furthest made the stroke
+      if (run.limb < 2) {
+        const f = past[Math.max(0, i - 2)].l;
+        run.limb = off(s.limbs[0], f[0]) > off(s.limbs[1], f[1]) ? 0 : 1;
+      }
       let k = Math.max(0, i);
       while (k > 0 && run.t - past[k].t < 0.25 && past[k - 1].v[run.limb] > Math.min(0.5, run.top * 0.15)) k--;
       k = Math.max(0, k - 1);
@@ -249,10 +257,11 @@ function spotter(begin, end) {
       if (!(h && h.limb === run.limb && off(b, h.p) < off(a, h.p) * SHARE)) {
         const way = path(past, run.limb, past[k].t, t);
         // a tremble is fast too, but it goes nowhere
-        if (Math.max(...way.map((q) => off(q, way[0]))) < 0.1) return void (run = null);
+        if (Math.max(...way.map((q) => off(q, way[0]))) < 0.16) return void ((was = run.top), (run = null));
         end({ limb: run.limb, from: past[k].t, to: t, top: run.top, path: way });
         back = { limb: run.limb, t, p: a };
       }
+      was = run.top;
       run = null;
     },
   };
@@ -477,6 +486,7 @@ export function moves(want, on, begin) {
           sure: +clamp(1 - d / (odds[1]?.[0] ?? d * 3), 0, 1).toFixed(2),
           odds: Object.fromEntries(odds.map(([x, z]) => [z.name, +(d / x).toFixed(2)])),
           power: e.top,
+          stroke: { limb: e.limb, path: e.path }, // keep it as one more example: { quick: true, near, takes: [stroke, ...] }
           s: eye.s,
         });
       },
@@ -484,6 +494,11 @@ export function moves(want, on, begin) {
   const r = {
     s: eye.s,
     add,
+    // other examples for the quick moves, while playing: what the game has learned from this player
+    relearn(taught) {
+      strokes.length = 0;
+      for (const [k, m] of Object.entries(taught)) if (m.quick) add(k, m);
+    },
     // which moves are going on right now
     is: (name) => rules.some((q) => q.name === name && q.going),
     reset() {

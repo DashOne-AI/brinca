@@ -50,11 +50,12 @@ A game can also use `kit/coach.js` to ask its own player the same questions, and
 
 ## How well it understands
 
-| What                                                                     | Right      | Moves nobody made |
-| ------------------------------------------------------------------------ | ---------- | ----------------- |
-| Eleven simple moves, mixed                                               | 97 of 99   | 0                 |
-| Eight punches taught by two people, done by a third                      | 232 of 240 | 11                |
-| Five longer moves (kick, circle, wave...) taught by two, done by a third | 60 of 60   | 12                |
+| What                                                                         | Right      | Moves nobody made |
+| ---------------------------------------------------------------------------- | ---------- | ----------------- |
+| Eleven simple moves, mixed                                                   | 97 of 99   | 0                 |
+| Eight punches taught by two people, done by a third                          | 231 of 240 | 4                 |
+| Five longer moves (kick, circle, wave...) taught by two, done by a third     | 60 of 60   | 12                |
+| Twelve punches that look alike, thrown fast from a guard close to the camera | 317 of 360 | 55                |
 
 **These are simulated people**, filmed through the real tracker with `tools/measure.py`. They move more cleanly than real ones, so read this as the best case and always try your game with people.
 
