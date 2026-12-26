@@ -16,14 +16,6 @@ const text = {
     won: (s) => `Done in ${s} s`,
     bye: (n) => (n ? `${n} wrong.` : 'Not one mistake.'),
   },
-  es: {
-    name: '{{name}}',
-    how: 'Encuentra la que es distinta.',
-    ready: '¡Sube una mano para empezar!',
-    step: 'Apunta a una carta y espera a que se llene el círculo.',
-    won: (s) => `Listo en ${s} s`,
-    bye: (n) => (n ? `${n} errores.` : 'Ni un error.'),
-  },
 };
 const SHAPES = [
     'circle(46%)',

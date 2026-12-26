@@ -1,5 +1,5 @@
-// The way in and out that every camera game needs: title, camera, "step back", "ready", game, end. Also two languages, sound,
-// going home, friendly answers when there is no camera, and playing by touch instead.
+// The way in and out that every camera game needs: title, camera, "step back", "ready", game, end. Also sound, going home,
+// friendly answers when there is no camera, and playing by touch instead.
 import { sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,7 +26,6 @@ export const store = {
 const WORDS = {
   en: {
     code: 'en-US',
-    other: 'Español',
     play: 'Play',
     players: (n) => `${n} players`,
     touch: 'Play by touch',
@@ -45,27 +44,6 @@ const WORDS = {
     sound: 'Sound',
     lens: { front: 'Front', wide: 'Wide lens' },
   },
-  es: {
-    code: 'es-MX',
-    other: 'English',
-    play: 'Jugar',
-    players: (n) => `${n} jugadores`,
-    touch: 'Jugar tocando',
-    back: 'Volver',
-    again: 'Otra vez',
-    menu: 'Menú',
-    load: 'Preparando',
-    ready: '¡Brazos arriba para empezar!',
-    step: 'Da un paso atrás para que te vea la cámara.',
-    noneH: 'Aquí no hay cámara',
-    none: 'Para jugar con el cuerpo hace falta un navegador con cámara, como Chrome o Safari. Algunas apps no pueden compartir la suya.',
-    denied: 'La cámara está apagada para esta página. Actívala e intenta de nuevo, o juega tocando.',
-    slowH: 'No cargó la detección',
-    slow: 'Recarga la página e intenta de nuevo, o juega tocando.',
-    home: 'Volver al inicio',
-    sound: 'Sonido',
-    lens: { front: 'Frontal', wide: 'Panorámica' },
-  },
 };
 const PAGE = `
 <section id="title" class="screen"><header><h1></h1><p></p></header><div class="row" id="modes"></div></section>
@@ -76,8 +54,10 @@ const PAGE = `
 <div id="bar"><button id="lang"></button><button id="home" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button><button id="mute" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M17 9q2 3 0 6"/><path class="off" d="M17 9l5 6m0-6l-5 6" hidden/></svg></button></div>`;
 
 // game: {
-//   text: { en: { name, how, ... }, es: {...} }   your words; they may replace any of the ones above
+//   text: { en: { name, how, ... } }   your words; they may replace any of the ones above. Add another language by writing all of them
+//                                       under its code, { en: {...}, fr: { code: 'fr-FR', ... } }, and a button to change it appears
 //   players: [1, 2, 3]       pose: () => import('./pose.js')      leave pose out for a game without a camera
+//   touch: false             there is no way to play without a camera
 //   bodies: how many the tracker looks for (default: the number of players)
 //   ready(people, dt, raw)   true when everyone is set. Default: all arms up for half a second
 //   start(count, byTouch), stop(), body({ people, raw, asp, t, dt }), step(dt)
@@ -85,7 +65,8 @@ const PAGE = `
 // }
 export function ui(game) {
   document.body.insertAdjacentHTML('beforeend', PAGE);
-  let lang = store.get('lang') || (navigator.language.startsWith('es') ? 'es' : 'en');
+  if (game.touch === false) document.querySelector('#sorry [data-do=touch]').remove();
+  let lang = store.get('lang') || navigator.language.slice(0, 2);
   if (!game.text[lang]) lang = Object.keys(game.text)[0];
   let w,
     pose = null,
@@ -122,14 +103,16 @@ export function ui(game) {
   };
 
   function speak() {
-    w = { ...WORDS[lang], ...game.text[lang] };
+    w = { ...WORDS.en, ...game.text[lang] };
+    const all = Object.keys(game.text),
+      next = all[(all.indexOf(lang) + 1) % all.length];
     document.documentElement.lang = w.code;
     document.title = w.name;
     put('title', w.name, w.how);
     const n = game.players || [1];
     $('modes').replaceChildren(
       ...n.map((k, i) => button(n.length > 1 && k > 1 ? w.players(k) : w.play, () => begin(k), !i)),
-      ...(game.pose
+      ...(game.pose && game.touch !== false
         ? [
             button(w.touch, () => {
               app.count = 1;
@@ -143,7 +126,7 @@ export function ui(game) {
       b.textContent = { touch: w.touch, again: w.again, title: b.closest('#sorry') ? w.back : w.menu }[b.dataset.do];
       b.onclick = { touch: () => play(true), again: () => play(app.byTouch), title: app.title }[b.dataset.do];
     }
-    $('lang').textContent = w.other;
+    $('lang').textContent = new Intl.DisplayNames([next], { type: 'language' }).of(next);
     $('home').ariaLabel = w.home;
     $('mute').ariaLabel = w.sound;
   }

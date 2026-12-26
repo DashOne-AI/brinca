@@ -1,141 +1,120 @@
 // A made-up person who does what you ask, so a camera game can be tried without a camera, and a move can be measured
-// a hundred times. Stands where the camera would see a player. Angles and sides are the person's own: hand 0 and leg 0 are the left.
+// a hundred times. Stands where the camera would see a player. Hand 0 and leg 0 are the person's left; x is to the person's left.
 import * as T from '../lib/three.module.min.js';
-import { footballer, stand } from './people.js';
-import { boxer, path, guardAt, HAIR } from '../kit/boxer.js';
+import { person } from '../kit/person.js';
+import { surface } from '../kit/surface.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
-  mix = (a, b, k) => a + (b - a) * k,
-  sm = (x) => {
-    x = clamp(x);
-    return x * x * (3 - 2 * x);
-  };
+  sm = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
 const LOOKS = [
-  { skin: 2 },
-  { skin: 4, a: '#ffffff', pattern: 'plain', shorts: '#16161c' },
-  { skin: 0, a: '#2563eb', shorts: '#1b2559' },
+  {},
+  { coat: '#e9e4da', coat2: '#31508a', legs: '#7a6a55', skin: '#7d4d33', hat: '#31508a', gloves: '#7d4d33' },
+  { coat: '#8d3b4a', legs: '#39465e', skin: '#f3cba8', hat: '#e8b04b', gloves: '#f3cba8' },
 ];
 
-// acts: [{ do, at, len, ... }]. do is one of:
-//   up                        both arms up for len
-//   lean { v }                lean and step to the side, -1 to 1
-//   point { x, y, hand }      hand to a spot: x metres outward from the middle, y metres from the ground
-//   punch { kind, hand }      straight, body, over, hook, bodyhook, upper
-//   kick { leg, x, y }        x metres to the person's right of straight ahead, y how high the foot ends
-//   knee { leg }, squat, step { x }
+// acts: [{ do, at, len, ... }]. len: how long it is held. do is one of:
+//   up, wide, clap, squat, jump      whole-body moves
+//   lean { v }, step { x }           -1 to 1 and metres; to the person's right is positive, as in a mirror
+//   reach { hand, to: [x, y, z] }    one hand out to a spot, from the middle of the chest, and back
+//   path { hand, along: (k) => [x, y, z] }     the hand goes along a path of your own, k from 0 to 1, fast, and back
+//   circle { hand }, wave { hand }   a big circle in front; side to side above the head
+//   knee { leg }, kick { leg }       up in front; out in front
 export function actor({
   people = 1,
-  boxing = false,
-  distance = people > 1 ? 3.6 : boxing ? 2.3 : 3.3,
+  distance = people > 1 ? 3.9 : 3.3,
   height = 1.1,
   look = 0,
+  guard = false, // hands up in front of the chin, as in boxing
   canvas = document.createElement('canvas'),
 } = {}) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }),
     S = new T.Scene(),
-    eye = new T.PerspectiveCamera(48, 4 / 3, 0.1, 50);
+    eye = new T.PerspectiveCamera(48, 4 / 3, 0.1, 50),
+    skin = surface();
   R.setSize(640, 480, false);
-  S.background = new T.Color(['#c9c4b8', '#d9dee2', '#6b7280'][look % 3]);
-  S.add(new T.HemisphereLight('#ffffff', '#99887a', 2.2));
-  const sun = new T.DirectionalLight('#ffffff', 1.8);
+  S.background = new T.Color(['#c9c4b8', '#aab4bd', '#6b7280'][look % 3]);
+  S.add(new T.HemisphereLight('#ffffff', '#99887a', 2.4));
+  const sun = new T.DirectionalLight('#ffffff', 2.2);
   sun.position.set(2, 4, 5);
   S.add(sun);
   const floor = new T.Mesh(new T.PlaneGeometry(20, 20), new T.MeshLambertMaterial({ color: '#8d7f6d' }));
   floor.rotation.x = -Math.PI / 2;
   S.add(floor);
   const cast = Array.from({ length: people }, (_, i) => {
-    const skin = ['#c98d66', '#5b3624', '#f0c6a0'][look % 3];
-    const o = boxing
-      ? boxer({
-          skin,
-          shade: skin,
-          trunks: '#39465e',
-          belt: '#39465e',
-          boots: '#333333',
-          hair: '#2b1c16',
-          hairdo: HAIR.short('#2b1c16'),
-          top: ['#7b8f5a', '#e9e9ea', '#31508a'][look % 3],
-          gloves: '#c33333',
-          hands: true,
-          build: 1,
-        })
-      : footballer(LOOKS[(look + i) % 3]);
-    o.position.x = (i - (people - 1) / 2) * 1.15;
+    const o = person(LOOKS[(look + i) % 3], { material: skin });
+    o.position.x = (i - (people - 1) / 2) * 1.25;
     S.add(o);
-    return { o, acts: [], x: o.position.x };
+    return { o, acts: [], t: 0, guard };
   });
   eye.position.set(0, height, distance);
-  eye.lookAt(0, boxing ? 1.2 : 0.95, 0);
-  const v = new T.Vector3();
+  eye.lookAt(0, 0.95, 0);
   function pose(p, t) {
-    const q = stand(),
-      g = {
-        x: Math.sin(t * 0.9) * 0.03,
-        y: 0,
-        bend: 0.02,
-        tilt: 0,
-        twist: boxing ? 0.2 : 0,
-        duck: 0.03 + Math.sin(t * 3) * 0.012,
-        elbows: [0, 0],
-      };
-    if (boxing)
-      for (const i of [0, 1]) {
-        guardAt(i ? 1 : -1, q.hands[i]);
-        q.hands[i].y += Math.sin(t * 3 + i) * 0.012;
-      }
-    else for (const h of q.hands) h.y += Math.sin(t * 3) * 0.02;
+    const g = {
+      x: Math.sin(t * 0.9) * 0.02,
+      y: 0,
+      duck: 0.03 + Math.sin(t * 2.6) * 0.008,
+      tilt: 0,
+      bend: 0.03,
+      hands: p.guard ? [[0.13, 0.16 + Math.sin(t * 3) * 0.01, 0.27], [-0.13, 0.16, 0.25]] : [[0.32, -0.33 + Math.sin(t * 2.6) * 0.012, 0.1], [-0.32, -0.33 + Math.sin(t * 2.6) * 0.012, 0.1]],
+      feet: [[0.12, 0, 0], [-0.12, 0, 0]],
+    }; // prettier-ignore
+    const to = (i, x, y, z, k) => {
+      const h = g.hands[i];
+      h[0] += (x - h[0]) * k;
+      h[1] += (y - h[1]) * k;
+      h[2] += (z - h[2]) * k;
+    };
+    let step = 0;
     for (const a of p.acts) {
       const e = t - a.at,
-        L = a.len ?? 0.4,
-        back = a.do === 'kick' ? 0.4 : 0;
-      if (e < -back || e > L * 2.2 + 0.6) continue;
-      const hold = sm(e / 0.3) * (1 - sm((e - L) / 0.35));
-      if (a.do === 'up') for (const i of [0, 1]) q.hands[i].lerp(v.set(i ? 0.4 : -0.4, 1.85, 0.1), hold);
+        L = a.len ?? 0.3,
+        s = a.hand ?? a.leg ?? 0,
+        m = s ? -1 : 1;
+      if (e < -0.4 || e > L + 1) continue;
+      const hold = sm(e / 0.24) * (1 - sm((e - 0.24 - L) / 0.28)),
+        way = clamp(e / (0.3 + L)); // for moves that travel
+      if (a.do === 'up') for (const i of [0, 1]) to(i, i ? -0.3 : 0.3, 0.68, 0.08, hold);
+      if (a.do === 'wide') for (const i of [0, 1]) to(i, i ? -0.68 : 0.68, 0.17, 0.05, hold);
+      if (a.do === 'clap') for (const i of [0, 1]) to(i, i ? -0.045 : 0.045, 0.02, 0.36, hold);
       if (a.do === 'lean') {
-        g.x += a.v * 0.3 * hold;
-        g.tilt += a.v * 0.35 * hold;
+        g.x -= a.v * 0.12 * hold;
+        g.tilt -= a.v * 0.5 * hold;
       }
-      if (a.do === 'step') g.x += a.x * hold;
+      if (a.do === 'step') step -= a.x * hold;
       if (a.do === 'squat') {
-        g.y -= 0.22 * hold;
-        g.duck += 0.3 * hold;
+        g.duck += 0.34 * hold;
+        g.bend += 0.35 * hold;
       }
-      if (a.do === 'point') {
-        const s = a.hand ?? 1;
-        q.hands[s].lerp(v.set(a.x, a.y, 0.32), hold);
+      if (a.do === 'jump') {
+        g.duck += 0.13 * Math.sin(Math.PI * clamp((e + 0.3) / 0.36));
+        g.y += 0.32 * Math.sin(Math.PI * clamp((e - 0.02) / 0.46));
       }
-      if (a.do === 'punch') {
-        const o = clamp(e / L),
-          b = e > L * 1.1 ? 1 - clamp((e - L * 1.1) / (L * 1.1)) : 1,
-          k = o < 1 ? o ** 1.25 : sm(b),
-          s = a.hand ? 1 : -1;
-        if (k <= 0) continue;
-        path(a.kind, s, k, v);
-        q.hands[a.hand].copy(v);
-        g.elbows[a.hand] = /hook/.test(a.kind) ? Math.min(1, k * 2) * 0.85 : a.kind === 'over' ? k * 0.6 : 0;
-        g.twist += s * 0.45 * k;
-        if (/hook|upper|over/.test(a.kind)) g.tilt -= s * 0.12 * k;
-        if (/body/.test(a.kind)) g.duck += 0.08 * k;
+      if (a.do === 'reach') to(s, ...a.to, Math.sin(Math.PI * clamp(e / (0.32 + L))) ** 0.8);
+      if (a.do === 'path') {
+        const k = e < L ? clamp(e / L) ** 1.25 : 1 - sm((e - L * 1.15) / (L * 1.4));
+        if (k > 0) {
+          to(s, ...a.along(k), clamp(k * 4));
+          g.twist = (g.twist || 0) + m * -0.4 * k;
+        }
       }
-      if (a.do === 'kick') {
-        const s = a.leg ? 1 : -1,
-          f = q.feet[a.leg],
-          swing = sm((e + 0.4) / 0.4),
-          go = sm(e / L),
-          rest = sm((e - L - 0.05) / 0.45),
-          u = (from, b, to) => mix(mix(mix(from, b, swing), to, go), from, rest);
-        f.set(u(f.x, s * 0.13, s * 0.09 + a.x), u(f.y, 0.36, a.y) - Math.sin(go * Math.PI) * 0.12, u(f.z, -0.42, 0.62));
-        g.bend = -0.12 * go * (1 - rest);
+      if (a.do === 'circle') {
+        const u = way * Math.PI * 2;
+        to(s, m * (0.3 + 0.32 * Math.sin(u)), 0.12 - 0.42 * Math.cos(u), 0.3, sm(e / 0.12) * (1 - sm((e - 0.3 - L) / 0.2)));
       }
-      if (a.do === 'knee') {
-        const k = Math.sin(Math.PI * clamp(e / (L * 1.6)));
-        q.feet[a.leg].set((a.leg ? 1 : -1) * 0.13, mix(0.11, 0.62, k), 0.22 * k);
+      if (a.do === 'wave') to(s, m * 0.36 + Math.sin(e * 13) * 0.17, 0.6, 0.12, hold);
+      if (a.do === 'knee' || a.do === 'kick') {
+        const k = Math.sin(Math.PI * clamp(e / (0.34 + L)));
+        g.feet[s][1] += (a.do === 'knee' ? 0.42 : 0.5) * k;
+        g.feet[s][2] += (a.do === 'knee' ? 0.16 : 0.72) * k;
+        g.x -= m * 0.04 * k;
+        if (a.do === 'kick') g.bend -= 0.12 * k;
       }
     }
-    for (const f of q.feet) f.x += g.x * 0.6;
-    if (!boxing) for (const h of q.hands) h.x += g.x * 0.9;
-    p.o.pose({ ...q, ...g, back: 0 });
+    g.x += step;
+    for (const f of g.feet) f[0] += step;
+    p.o.pose(g, clamp(t - p.t, 0.001, 0.1), { quick: 9 });
+    p.t = t;
   }
-  const me = {
+  return {
     canvas,
     cast,
     act: (acts, i = 0) => {
@@ -146,7 +125,6 @@ export function actor({
       R.render(S, eye);
     },
   };
-  return me;
 }
 
 // Puts the actor where the page expects its camera

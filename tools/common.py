@@ -5,7 +5,7 @@ from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-import body_games as bg  # noqa: E402
+import motion_arcade as bg  # noqa: E402
 
 GPU = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"]
 KINDS = {".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".wasm": "application/wasm"}

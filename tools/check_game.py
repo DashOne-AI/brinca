@@ -24,6 +24,7 @@ def main():
     home, trouble = serve(a.game), []
     out = Path(str(a.game).rstrip("/") + "-check")
     out.mkdir(exist_ok=True)
+    only = "touch: false" in (a.game / "main.js").read_text(encoding="utf-8")
     camera = (a.game / "kit" / "pose.js").exists() and not a.no_camera
 
     def watch(page, who):
@@ -49,6 +50,9 @@ def main():
                 for q in page.evaluate(HIT):
                     trouble.append(f"{who}: {q}")
                 page.screenshot(path=str(out / f"{engine}-{size}-title.png"))
+                if only:   # nothing to play without a camera
+                    page.close()
+                    continue
                 page.locator("#modes button").last.click()   # by touch
                 page.wait_for_timeout(2500)
                 if page.evaluate("globalThis.test?.app.place") != "play":

@@ -1,7 +1,7 @@
-// One pool of sparks for everything that breaks, shines or flies.
+// One pool of sparks for everything that breaks, shines or flies. soft: dust, snow and smoke instead of light.
 import * as T from '../lib/three.module.min.js';
 import { glowMap } from './shapes.js';
-export default (S) => {
+export default (S, { soft = false } = {}) => {
   const sparks = (() => {
     const n = 1400,
       p = new Float32Array(n * 3),
@@ -23,12 +23,13 @@ export default (S) => {
     const m = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: T.AdditiveBlending,
+      blending: soft ? T.NormalBlending : T.AdditiveBlending,
       uniforms: { map: { value: glowMap }, h: { value: 1 } },
       vertexShader:
         'attribute float size; attribute vec3 color; varying vec3 k; uniform float h; void main(){ k = color; vec4 v = viewMatrix*vec4(position,1.); gl_Position = projectionMatrix*v; gl_PointSize = size*h/max(1.,-v.z); }',
-      fragmentShader:
-        'uniform sampler2D map; varying vec3 k; void main(){ gl_FragColor = vec4(k,1.)*texture2D(map,gl_PointCoord).a; }',
+      fragmentShader: `uniform sampler2D map; varying vec3 k; void main(){ float a = texture2D(map,gl_PointCoord).a; gl_FragColor = ${soft ? 'vec4(k, a * .5)' : 'vec4(k,1.)*a'};
+        #include <colorspace_fragment>
+      }`,
     });
     const o = new T.Points(g, m);
     o.frustumCulled = false;
@@ -64,7 +65,7 @@ export default (S) => {
           p[j + 1] += v[j + 1] * dt;
           p[j + 2] += v[j + 2] * dt + dz;
           z[i] = size[i] * (0.35 + 0.65 * f);
-          for (let e = 0; e < 3; e++) c[j + e] = base[j + e] * Math.min(1, f * 1.8);
+          for (let e = 0; e < 3; e++) c[j + e] = base[j + e] * (soft ? 1 : Math.min(1, f * 1.8));
         }
         for (const a of Object.values(g.attributes)) a.needsUpdate = true;
       },

@@ -1,6 +1,6 @@
 # What makes a body game feel right
 
-Learned from making four of them.
+Learned from making several of them.
 
 **Steady before fast.** Raw points tremble. Smooth slow movement a lot and fast movement little (`track.js` does). Never let a tremble change a choice: keep the current target until another is clearly nearer (`chooser`).
 

@@ -1,13 +1,13 @@
 ---
 name: compose-game-music
-description: Writes original game music as numbers for the body-games band (guitars, bass, drums, lead, bells) with parts that follow the action, and new sound effects, with no audio files. Use when a body game needs a song, a different style, more or less energy, faster music or a new sound. Works with requests in Spanish or English.
+description: Writes original game music as numbers for the kit's band (guitars, bass, drums, lead, bells) with parts that follow the action, and new sound effects, with no audio files. Use when a body game needs a song, a different style, more or less energy, faster music or a new sound. Works with requests in Spanish or English.
 ---
 
 # Compose game music
 
-The plugin root is two folders above this file (`$BG`). Reply in the language of the request.
+The plugin root is two folders above this file (`$ARCADE`). Reply in the language of the request.
 
-A song is a small module that replaces the game's `kit/songs.js`. Copy the nearest of `$BG/kit/songs-rock.js` (152 bpm, heavy), `songs-stadium.js` (134, percussion) or `songs-carols.js` (200, old tunes) and change it. The format is explained at the top of `$BG/kit/band.js`.
+A song is a small module that replaces the game's `kit/songs.js`. Copy the nearest of `$ARCADE/kit/songs-rock.js` (152 bpm, heavy), `songs-stadium.js` (134, percussion) or `songs-carols.js` (200, old tunes) and change it. The format is explained at the top of `$ARCADE/kit/band.js`.
 
 ```js
 export { band } from './band.js';
@@ -25,7 +25,7 @@ export default { bpm: 140, turns: { fight: 'hot' }, parts: { calm: {...}, fight:
 ## Listen
 
 ```
-python3 $BG/tools/hear.py my-game
+python3 $ARCADE/tools/hear.py my-game
 ```
 
 Writes one `.wav` per part and reports level and balance. Aim for a level between -12 and -18 dB (`soft` parts between -18 and -24), a peak under 1, and the lead inside the chords. You cannot hear it: send the file to the person and ask.

@@ -8,7 +8,9 @@ export const rng = (s) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-// Join coloured shapes into one. Each part: [geometry, colour, position, rotation, scale]
+// Join coloured shapes into one. Each part: [geometry, colour, position, rotation, scale]. A colour can also say what the thing
+// is made of, for surface.js: '#8a5a2e wood'
+export const MADE = ['plain', 'snow', 'cloth', 'knit', 'wood', 'rock', 'needles', 'leather', 'grass', 'ice'];
 const tmp = new T.Object3D();
 function merge(parts) {
   // points shared by neighbouring triangles stay shared, so the graphics chip does each one once
@@ -16,6 +18,7 @@ function merge(parts) {
     nor = [],
     col = [],
     idx = [],
+    mat = [],
     k = new T.Color();
   for (const [g0, color, p = [0, 0, 0], r = [0, 0, 0], s = 1] of parts) {
     const g = g0.clone(),
@@ -25,11 +28,13 @@ function merge(parts) {
     Array.isArray(s) ? tmp.scale.set(...s) : tmp.scale.setScalar(s);
     tmp.updateMatrix();
     g.applyMatrix4(tmp.matrix);
-    const c = typeof color === 'function' ? null : C(color),
+    const [hue, stuff] = typeof color === 'string' ? color.split(' ') : [color],
+      c = typeof hue === 'function' ? null : C(hue),
       a = g.attributes.position;
     for (let i = 0; i < a.count; i++) {
-      const q = c || k.set(color(a.getX(i), a.getY(i), a.getZ(i)));
+      const q = c || k.set(hue(a.getX(i), a.getY(i), a.getZ(i)));
       col.push(q.r, q.g, q.b);
+      mat.push(Math.max(0, MADE.indexOf(stuff)));
     }
     for (const v of a.array) pos.push(v);
     for (const v of g.attributes.normal.array) nor.push(v);
@@ -40,6 +45,7 @@ function merge(parts) {
   out.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
   out.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  if (mat.some((m) => m)) out.setAttribute('made', new T.Float32BufferAttribute(mat, 1));
   out.setIndex(idx);
   return out;
 }

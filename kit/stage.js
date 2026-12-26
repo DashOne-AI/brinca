@@ -19,6 +19,11 @@ export function stage(canvas, { fov = 42, sky = '#1b2559', fog = 0, ground = '#3
     R,
     S,
     eye,
+    lights: S.children.slice(),
+    most(k) {
+      ratio = Math.min(devicePixelRatio || 1, k);
+      fit();
+    },
     frames: 0,
     // shows the same width on tall and wide screens: `width` metres at `dist` metres from the eye
     frame(width, dist, least = 34, most = 82) {
@@ -29,10 +34,15 @@ export function stage(canvas, { fov = 42, sky = '#1b2559', fog = 0, ground = '#3
     render: () => R.render(S, eye),
     // step(dt) every frame. On your own computer, ?still in the address stops the clock so tests can move it by hand
     run(step, test = {}) {
-      const tune = quality(ratio, 1, (v) => {
-        ratio = v;
-        fit();
-      });
+      const tune = quality(
+        ratio,
+        1,
+        (v) => {
+          ratio = v;
+          fit();
+        },
+        () => s.less?.() ?? false,
+      );
       let before = performance.now();
       const tick = (now) => {
         requestAnimationFrame(tick);
